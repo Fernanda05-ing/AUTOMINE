@@ -48,6 +48,12 @@ public class PrestacionService {
     private final ParametroService parametros;
     private final AuditService audit;
     private final AppProperties props;
+    private final com.automine.notificaciones.NotificacionService notificaciones;
+
+    private static String etiquetaTipo(String tipo) {
+        String t = tipo.replace('_', ' ').toLowerCase();
+        return "prima".equals(t) ? "prima de servicios" : t;
+    }
 
     // ------------------------------ Prima y cesantias ------------------------------
 
@@ -107,6 +113,12 @@ public class PrestacionService {
                 pagos.save(pago(e, PagoPrestacion.INTERESES, p, c, c.intereses(), usuario));
             }
             creados++;
+            String nombre = etiquetaTipo(req.tipo());
+            notificaciones.alEmpleado(e, "Se liquidó su " + nombre, "Liquidación de " + nombre, "/mi-portal",
+                    "Se liquidó su " + nombre + " de " + req.anio() + ": " + com.automine.common.Fmt.money(c.valor())
+                            + (PagoPrestacion.CESANTIAS.equals(req.tipo())
+                                    ? " más " + com.automine.common.Fmt.money(c.intereses()) + " de intereses" : "") + ".",
+                    "Puede consultar el detalle en Mis prestaciones.");
         }
         if (creados == 0) {
             throw ApiException.badRequest("Todos los trabajadores ya tienen liquidado este periodo");

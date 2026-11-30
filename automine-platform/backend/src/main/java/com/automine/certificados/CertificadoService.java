@@ -35,6 +35,7 @@ public class CertificadoService {
     private final HistorialLaboral.Repo historial;
     private final AuditService audit;
     private final AppProperties props;
+    private final com.automine.notificaciones.NotificacionService notificaciones;
 
     public record CertificadoResponse(Long id, Long empleadoId, String cedula, String empleado, String codigoValidacion,
             String dirigidoA, boolean incluyeSalario, String estado, String emitidoPor, LocalDateTime fechaEmision,
@@ -67,6 +68,10 @@ public class CertificadoService {
         c.setFechaEmision(LocalDateTime.now());
         certificados.save(c);
         audit.registrar("EMITIR", "Certificado", c.getId(), e.getNombreCompleto() + " " + c.getCodigoValidacion());
+        notificaciones.alEmpleado(e, "Su certificado laboral está listo", "Certificado laboral emitido", "/mi-portal",
+                "Se emitió un certificado laboral a su nombre, dirigido a " + c.getDirigidoA() + ".",
+                "Código de validación: " + c.getCodigoValidacion(),
+                "Puede descargarlo en AUTOMINE (web o aplicación móvil), en Certificados.");
         return respuesta(c);
     }
 

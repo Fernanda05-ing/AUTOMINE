@@ -126,6 +126,9 @@ public class SaludService {
         x.setRegistradoPor(UsuarioActual.get().nombre());
         examenes.save(x);
         audit.registrar("EXAMEN", "Empleado", e.getId(), req.tipo() + " " + req.concepto());
+        notificaciones.alEmpleado(e, "Se registró su examen médico", "Examen médico registrado", "/mi-portal",
+                "SG-SST registró su examen médico " + req.tipo().replace('_', ' ').toLowerCase()
+                        + " con concepto: " + req.concepto().replace('_', ' ').toLowerCase() + ".");
         return ExamenResponse.of(x);
     }
 

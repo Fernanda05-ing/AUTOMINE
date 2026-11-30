@@ -52,6 +52,7 @@ public class AsistenciaService {
     private final NominaService nomina;
     private final AuditService audit;
     private final ObjectMapper json;
+    private final com.automine.notificaciones.NotificacionService notificaciones;
 
     // ------------------------------ Rostros ------------------------------
 
@@ -168,6 +169,10 @@ public class AsistenciaService {
         m.setRegistradoPor(UsuarioActual.get().nombre());
         m.setDispositivoId(dispositivoId == null || dispositivoId.isBlank() ? null : dispositivoId.trim());
         marcaciones.save(m);
+        notificaciones.alEmpleado(e, "Se registró su " + tipo.toLowerCase() + ": " + Fmt.dateTime(cuando),
+                "Marcación de " + tipo.toLowerCase(), "/mi-portal",
+                "Se registró su " + tipo.toLowerCase() + " el " + Fmt.dateTime(cuando) + ".",
+                "Si no reconoce esta marcación, avise a SG-SST.");
         return MarcacionResponse.of(m, aviso);
     }
 

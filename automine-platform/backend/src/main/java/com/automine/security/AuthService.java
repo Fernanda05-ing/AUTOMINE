@@ -64,6 +64,7 @@ public class AuthService {
         }
         u.setUltimoAcceso(LocalDateTime.now());
         registrar(u.getId(), email, BitacoraAcceso.LOGIN_OK, http);
+        avisarInicio(u, "con su contraseña", http);
         JwtService.Token token = jwt.generate(u);
         return new LoginResponse(token.value(), token.expiresAt(), UsuarioResponse.of(u));
     }
@@ -94,8 +95,22 @@ public class AuthService {
             u.setDebeCambiarPassword(false);
         }
         registrar(u.getId(), email, BitacoraAcceso.LOGIN_GOOGLE, http);
+        avisarInicio(u, "con Google", http);
         JwtService.Token token = jwt.generate(u);
         return new LoginResponse(token.value(), token.expiresAt(), UsuarioResponse.of(u));
+    }
+
+    private void avisarInicio(Usuario u, String medio, HttpServletRequest http) {
+        String ip = null;
+        String equipo = null;
+        if (http != null) {
+            String fwd = http.getHeader("X-Forwarded-For");
+            ip = fwd != null ? fwd.split(",")[0].trim() : http.getRemoteAddr();
+            String agent = http.getHeader("User-Agent");
+            equipo = agent == null ? null : agent.contains("Dart") ? "App AUTOMINE (celular)"
+                    : agent.contains("Android") || agent.contains("iPhone") ? "Navegador del celular" : "Navegador web";
+        }
+        notificaciones.inicioSesion(u.getEmail(), u.getNombre(), medio, ip, equipo);
     }
 
     /** RF004: cierre de sesion seguro (el token queda revocado). */

@@ -45,6 +45,7 @@ public class ProduccionService {
     private final FrenteTrabajo.Repo frentes;
     private final Empleado.Repo empleados;
     private final AuditService audit;
+    private final com.automine.notificaciones.NotificacionService notificaciones;
 
     // ------------------------------ Frentes ------------------------------
 
@@ -127,6 +128,13 @@ public class ProduccionService {
         Produccion p = buscar(id);
         asignar(p, lista);
         audit.registrar("ASIGNAR_PERSONAL", "Producción", id, lista.size() + " trabajadores");
+        for (AsignacionRequest a : lista) {
+            empleados.findById(a.empleadoId()).ifPresent(e -> notificaciones.alEmpleado(e,
+                    "Turno asignado: " + com.automine.common.Fmt.date(p.getFecha()), "Nuevo turno asignado", "/mi-portal",
+                    "Le asignaron el turno " + p.getTurno().toLowerCase() + " del " + com.automine.common.Fmt.date(p.getFecha())
+                            + " en el frente " + p.getFrente().getNombre() + ".",
+                    "Labor: " + a.labor()));
+        }
         return respuesta(p);
     }
 

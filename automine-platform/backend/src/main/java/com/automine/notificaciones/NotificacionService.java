@@ -72,6 +72,18 @@ public class NotificacionService {
                 "Si usted no hizo este cambio, recupere su contraseña de inmediato y avise al administrador."));
     }
 
+    /** Aviso de seguridad cada vez que alguien entra a la cuenta. */
+    public void inicioSesion(String email, String nombre, String medio, String ip, String equipo) {
+        String cuando = java.time.ZonedDateTime.now(java.time.ZoneId.of("America/Bogota"))
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'a las' hh:mm a"));
+        mail.enviar(email, Correo.de("Nuevo inicio de sesión en AUTOMINE", "Se inició sesión en su cuenta",
+                "Ingresar a AUTOMINE", props.publicUrl() + "/login",
+                "Hola, " + primerNombre(nombre) + ". Se inició sesión en su cuenta de AUTOMINE " + medio
+                        + " el " + cuando + ".",
+                "Dirección IP: " + (ip == null ? "desconocida" : ip) + "\nEquipo: " + (equipo == null ? "desconocido" : equipo),
+                "Si fue usted, no tiene que hacer nada. Si no lo reconoce, cambie su contraseña de inmediato y avise al administrador."));
+    }
+
     /** El administrador asigno una contrasena temporal a la cuenta. */
     public void passwordRestablecida(String email, String nombre, String passwordTemporal) {
         mail.enviar(email, Correo.de("Nueva contraseña temporal de AUTOMINE", "Su contraseña fue restablecida",
@@ -272,6 +284,22 @@ public class NotificacionService {
                 mant.isEmpty() ? "Sin mantenimientos en los próximos 7 días."
                         : "Mantenimientos vencidos o en los próximos 7 días:\n" + maq.toString().trim());
         aRoles(c, Roles.ALMACENISTA, Roles.ADMIN);
+    }
+
+    /** Aviso generico a un trabajador (correo y celular) sobre algo que le paso en AUTOMINE. */
+    public void alEmpleado(Empleado e, String asunto, String titulo, String ruta, String... parrafos) {
+        if (e == null || !activas()) {
+            return;
+        }
+        push.aEmpleado(e.getId(), asunto, parrafos.length > 0 ? parrafos[0] : titulo, "inicio");
+        String destino = correoDe(e);
+        if (destino == null) {
+            return;
+        }
+        String[] cuerpo = new String[parrafos.length + 1];
+        cuerpo[0] = "Hola, " + e.getNombres() + ".";
+        System.arraycopy(parrafos, 0, cuerpo, 1, parrafos.length);
+        mail.enviar(destino, Correo.de(asunto, titulo, "Abrir AUTOMINE", props.publicUrl() + ruta, cuerpo));
     }
 
     // ------------------------------ Utilidades ------------------------------
