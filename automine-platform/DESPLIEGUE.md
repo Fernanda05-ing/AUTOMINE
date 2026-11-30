@@ -5,6 +5,10 @@ correos desde Gmail y una copia de seguridad diaria. Todo corre en un solo servi
 
 Tiempo estimado: 1 hora, la mayor parte esperando que el dominio se active.
 
+> ¿Sin presupuesto para un servidor? La opción gratuita (Supabase + Render + Vercel), que es la que está
+> publicada hoy, se explica en [DESPLIEGUE-NUBE.md](DESPLIEGUE-NUBE.md). En un servidor propio el correo
+> sale directo por Gmail: no necesita el puente de Vercel ni Brevo.
+
 ---
 
 ## Paso 1. Comprar el dominio
@@ -117,9 +121,19 @@ La primera construcción tarda de 5 a 10 minutos.
 1. Abra **https://su-dominio** (el candado de HTTPS aparece solo; si tarda, espere 1 o 2 minutos).
 2. Ingrese con el correo del administrador y la contraseña temporal; el sistema le pedirá crear la suya.
 3. Vaya a **Administración > Correo** y envíe un **correo de prueba** a su correo personal.
-4. Vaya a **Administración > Parámetros** y revise el salario mínimo y el auxilio de transporte del año vigente.
+4. Vaya a **Administración > Parámetros** y revise los **valores por fecha de vigencia** (salario mínimo y
+   auxilio 2025 y 2026, divisor de horas por la jornada de 42 h, recargo dominical de la Ley 2466). Agregue
+   los del año siguiente cuando salga el decreto.
 5. Cree los usuarios reales en **Administración > Usuarios** o al registrar empleados (casilla *Crear usuario*).
    Cada persona recibe un correo con su contraseña temporal.
+
+## Paso 6b (opcional). Notificaciones push y nómina electrónica
+
+- **Push:** cree un proyecto en Firebase, descargue el JSON de una cuenta de servicio en el servidor y ponga
+  su ruta en `.env` como `FCM_CREDENTIALS=/ruta/al/archivo.json`. La app se compila con
+  `--dart-define=FCM_API_KEY=... FCM_APP_ID=... FCM_SENDER_ID=... FCM_PROJECT_ID=...`. Sin esto, todo funciona sin push.
+- **XML DIAN:** complete en `.env` `COMPANY_ADDRESS`, `DIAN_DEPARTAMENTO` y `DIAN_MUNICIPIO` (códigos DANE).
+  `DIAN_SOFTWARE_ID` y `DIAN_SOFTWARE_PIN` se obtienen al habilitar el software ante la DIAN.
 
 ## Paso 7. App móvil apuntando al servidor
 

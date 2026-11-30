@@ -1,72 +1,101 @@
-# AUTOMINE · Gestion minera integral
+# AUTOMINE · Gestión minera integral
 
-Plataforma para empresas mineras construida a partir de los documentos del proyecto:
-arquitectura, SRS, historias de usuario, casos de uso y documento de servicios.
-Cubre los 10 modulos (RF001 a RF050) y las reglas de negocio RN001 a RN006.
+Plataforma para empresas mineras construida a partir de los documentos del proyecto (arquitectura,
+servicios, historias de usuario y casos de uso). Cubre los 10 módulos originales (RF001 a RF050, reglas
+RN001 a RN006) y las mejoras posteriores: chat interno, incapacidades, vacaciones y prestaciones sociales,
+asistencia con reconocimiento facial, salud ocupacional, inspecciones preoperacionales, nómina electrónica
+con estructura DIAN y despliegue gratuito en la nube.
 
-| Componente | Tecnologia | Carpeta |
+**En línea (demostración):** https://automine-ten.vercel.app
+
+| Componente | Tecnología | Carpeta |
 |---|---|---|
 | API REST | Spring Boot 3.5, Java 21, Spring Security + JWT, BCrypt, Flyway | `backend/` |
-| Base de datos | MySQL 8 (esquema versionado con Flyway) | `backend/src/main/resources/db/migration` |
-| Plataforma web | React 18 + Vite + TypeScript (la sirve la misma API) | `web/` |
-| App movil | Flutter, APK Android 8+ | `mobile/` |
-| Correo | Gmail SMTP (recuperacion de contrasena, bienvenida) | |
-| Reportes | PDF (OpenPDF) y Excel (Apache POI) | |
+| Base de datos | MySQL 8 (local / servidor propio) o PostgreSQL (Supabase en la nube) | `backend/src/main/resources/db/migration/{mysql,postgresql}` |
+| Archivos | Dentro de la base, o en un bucket privado de Supabase Storage | |
+| Plataforma web | React 18 + Vite + TypeScript | `web/` |
+| App móvil | Flutter, APK Android 8+, reconocimiento facial con ML Kit | `mobile/` |
+| Correo | Gmail (SMTP directo, puente por Vercel o API de Brevo) | |
+| Notificaciones push | Firebase Cloud Messaging (opcional) | |
+| Reportes | PDF (OpenPDF), Excel (Apache POI) y XML de nómina electrónica | |
 
-La web se compila dentro de la API, asi que **se despliega una sola imagen Docker**
-(un solo dominio y sin CORS) mas una base MySQL. Los archivos (documentos de empleados y
-comprobantes) se guardan en la base y los PDF se generan al vuelo: el servidor no necesita disco persistente.
+Documentos relacionados:
+
+- [DESPLIEGUE-NUBE.md](DESPLIEGUE-NUBE.md): publicar gratis con Supabase + Render + Vercel (como está hoy).
+- [DESPLIEGUE.md](DESPLIEGUE.md): servidor propio con Docker, MySQL, dominio y HTTPS.
+- [docs/API.md](docs/API.md): las 180 rutas de la API por módulo.
+- [mobile/README.md](mobile/README.md): la app móvil.
 
 ---
 
-## Modulos
+## Módulos
 
-| Modulo | Requisitos | Que hace |
+| Módulo | Requisitos | Qué hace |
 |---|---|---|
-| Seguridad y acceso | RF001-RF005 | Login JWT, recuperacion por correo, 8 roles, cierre de sesion con revocacion del token, bitacora de accesos, bloqueo tras 5 intentos fallidos |
-| Empleados | RF006-RF010 | Registro, edicion, inactivacion, historial laboral, contratos, documentos adjuntos (RN003, RN004) |
-| Nomina | RF011-RF016 | Salario proporcional, horas extra, auxilio de transporte, salud, pension, solidaridad, neto, desprendible PDF, historial (RN001) |
-| Consignaciones | RF017-RF021 | Registro individual o por lote, referencia bancaria, comprobante, aprobacion solo por Contabilidad (RN002, RN005) |
-| Certificados | RF022-RF025 | Certificado PDF con firma institucional, codigo de validacion y pagina publica `/validar` (RN006) |
+| Seguridad y acceso | RF001-RF005 | Login JWT, inicio con Google, recuperación por correo, 8 roles, contraseña temporal obligatoria de cambiar, bloqueo tras 5 intentos, tokens revocados al salir, bitácora de accesos |
+| Empleados | RF006-RF010 | Registro, edición, inactivación, historial laboral, contratos, documentos adjuntos, celular con WhatsApp (RN003, RN004) |
+| Nómina | RF011-RF016 | Salario proporcional, horas extra, auxilio de transporte, salud, pensión, solidaridad, incapacidades y vacaciones del mes, desprendible PDF, historial (RN001) |
+| Nómina electrónica | — | XML *NominaIndividual* con la estructura del anexo técnico DIAN (Res. 000013/2021) y CUNE, por trabajador o ZIP del mes. No se firma ni se envía |
+| Consignaciones | RF017-RF021 | Registro individual o por lote, referencia bancaria, comprobante, aprobación solo por Contabilidad (RN002, RN005) |
+| Certificados | RF022-RF025 | Certificado PDF con firma institucional, código de validación y página pública `/validar` (RN006) |
+| Incapacidades | — | El trabajador la registra con el certificado de la EPS/ARL (PDF o foto); SG-SST o Talento Humano la aprueba o rechaza; se paga en la nómina (66,67 % / 50 % enfermedad general, 100 % ARL y licencias) |
+| Vacaciones y prestaciones | — | Saldo de vacaciones (15 días hábiles por año), solicitud con festivos de Colombia, aprobación; prima, cesantías e intereses; liquidación final de contrato con indemnización (art. 64 CST) y PDF |
+| Asistencia | — | La SISO marca entrada y salida con reconocimiento facial en el celular (también sin conexión); horas extra diurnas, nocturnas (desde las 7 p. m., Ley 2466/2025) y dominicales que pasan a la nómina |
 | Inventario | RF026-RF030 | Productos, entradas, salidas, ajustes, kardex, costo promedio, alertas de stock, maquinaria y mantenimientos |
-| Produccion | RF031-RF035 | Toneladas por frente y turno, personal asignado, reporte diario, indicadores y cumplimiento de meta |
-| SG-SST | RF036-RF040 | Accidentes, incidentes, entrega de EPP (descuenta inventario), capacitaciones con asistencia, matriz de riesgos |
+| Producción | RF031-RF035 | Toneladas por frente y turno, personal asignado, reporte diario, indicadores y cumplimiento de meta |
+| SG-SST | RF036-RF040 | Accidentes, incidentes, entrega de EPP, capacitaciones con asistencia, matriz de riesgos |
+| Salud ocupacional | — | Exámenes médicos (ingreso, periódico, retiro…) con concepto de aptitud y vencimiento; indicadores de la Res. 0312/2019 (frecuencia, severidad, mortalidad, ausentismo) |
+| Inspecciones | — | Listas de chequeo preoperacionales por tipo de equipo con fotos; una falla crítica deja el equipo NO APTO y en mantenimiento |
 | Contabilidad | RF041-RF045 | Ingresos, gastos, caja menor, balance general, estado de resultados |
-| Reportes | RF046-RF050 | Exportacion PDF y Excel, dashboard gerencial, informe mensual, KPI con variacion mensual |
+| Reportes | RF046-RF050 | Exportación PDF y Excel, dashboard gerencial, informe mensual, KPI con variación mensual |
+| Mensajes | — | Chat interno entre el personal y los trabajadores, con contador de no leídos y botón de WhatsApp para lo urgente |
 
-Ademas: auditoria de todas las acciones (RNF005), API documentada en Swagger (RNF010), parametros legales editables.
+Además: auditoría de todas las acciones (RNF005), API documentada en Swagger (RNF010), parámetros legales
+editables con **fecha de vigencia** (cada nómina usa los del mes que liquida: salario mínimo y auxilio 2025/2026,
+jornada de 42 h desde julio de 2026, recargo dominical de la Ley 2466) y diseño claro/oscuro.
 
 ### Roles
 
-| Rol | Ve |
+Los asigna el administrador en **Administración > Usuarios**. Si la persona es trabajadora, se vincula a su empleado.
+
+| Rol | Qué hace |
 |---|---|
-| ADMIN | Todo, mas usuarios, bitacora, auditoria y parametros |
-| GERENTE | Dashboard, reportes, produccion y consulta de los demas modulos |
-| CONTADOR | Nomina, consignaciones (unico que aprueba), contabilidad, reportes |
-| RRHH | Empleados, certificados, consulta de nomina |
-| SUPERVISOR | Produccion y turnos, reporte de incidentes |
-| SGSST | Accidentes, EPP, capacitaciones, riesgos |
-| ALMACENISTA | Inventario y maquinaria |
-| EMPLEADO | Sus pagos, consignaciones, certificados y turnos (web "Mi portal" y app movil) |
+| ADMIN | Todo, más usuarios, bitácora, auditoría, parámetros y vigencias |
+| GERENTE | Dashboard, reportes, producción, indicadores y consulta de los demás módulos |
+| CONTADOR | Nómina (**único que la aprueba**), consignaciones, prestaciones, contabilidad, XML DIAN, horas extra a la nómina |
+| RRHH | Empleados, certificados, vacaciones, incapacidades, liquidación de retiro, exámenes médicos |
+| SUPERVISOR | Producción y turnos, inspecciones, reporte de incidentes |
+| SGSST | Asistencia facial (registra rostros y marca), accidentes, EPP, capacitaciones, riesgos, exámenes, incapacidades, inspecciones |
+| ALMACENISTA | Inventario, maquinaria e inspecciones |
+| EMPLEADO | Sus pagos, certificados, turnos, vacaciones, incapacidades y mensajes (web y app móvil) |
 
 ---
 
-## Ejecutar en local (sin Docker)
+## Ejecutar en local
 
 Requisitos: JDK 21+, Maven, Node 18+, MySQL 8 en `localhost:3306`.
+
+**Desarrollo** (API en 8081 y web con recarga en 5173):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\iniciar-local.ps1 -Demo
 ```
 
-El script pide la contrasena de MySQL, crea la base `automine_db` (Flyway crea las tablas),
-levanta la API en `http://localhost:8081` y la web en `http://localhost:5173`.
-Con `-Demo` carga datos de ejemplo de todos los modulos. Para detener todo: `scripts\detener-local.ps1`.
+**Despliegue local** (compila la web dentro de la API y la deja en http://localhost:8081 y en la red WiFi):
 
-Usuarios (contrasena = `ADMIN_PASSWORD`, por defecto `Automine2026*`):
-`admin@`, y con datos demo tambien `gerente@`, `contador@`, `rrhh@`, `supervisor@`, `sgsst@`, `almacen@`, `empleado@` (todos `@automine.co`).
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\desplegar-local.ps1
+```
 
-Documentacion de la API: `http://localhost:8081/AutomineApi/swagger-ui.html`
+Este script verifica la contraseña de MySQL antes de compilar, envía los correos siempre desde
+**autominesas@gmail.com** (pide la contraseña de aplicación una sola vez y la guarda cifrada con Windows en
+`%LOCALAPPDATA%\AUTOMINE`) y recuerda el ID de cliente de Google. `-SinCompilar` arranca sin recompilar;
+`-OlvidarCorreo` borra lo guardado. Para detener: `scripts\detener-local.ps1` o Ctrl+C.
+
+Usuarios (contraseña = `ADMIN_PASSWORD`, por defecto `Automine2026*`): `admin@`, y con datos demo también
+`gerente@`, `contador@`, `rrhh@`, `supervisor@`, `sgsst@`, `almacen@`, `empleado@` (todos `@automine.co`).
+
+Documentación de la API: http://localhost:8081/AutomineApi/swagger-ui.html
 
 ### Pruebas
 
@@ -74,83 +103,65 @@ Documentacion de la API: `http://localhost:8081/AutomineApi/swagger-ui.html`
 cd backend; mvn test
 ```
 
-Hay 14 pruebas automaticas: el calculo de nomina, las reglas RN001 a RN006, los permisos por rol,
-el alcance del empleado, la revocacion del token y los reportes. Corren sobre H2, sin necesitar MySQL.
+46 pruebas automáticas: cálculo de nómina, reglas RN001 a RN006, permisos por rol, alcance del empleado,
+incapacidades, vacaciones y prestaciones, asistencia y horas extra, salud e inspecciones, parámetros por
+vigencia y XML DIAN, correo por Brevo, archivos en Supabase Storage (servidor simulado) y **la API completa
+sobre PostgreSQL real** (embebido, sin Docker). El resto corre sobre H2.
 
 ---
 
 ## Desplegar
 
-**Guía completa paso a paso: [DESPLIEGUE.md](DESPLIEGUE.md)** (dominio, servidor, DNS, Gmail e instalación).
-
-Resumen: en un servidor Ubuntu con el dominio apuntando a su IP,
-
-```bash
-git clone https://github.com/Fernanda05-ing/AUTOMINE.git
-cd AUTOMINE/automine-platform
-sudo sh deploy/instalar.sh
-```
-
-El instalador instala Docker, genera el archivo `.env` con claves aleatorias y levanta cuatro servicios
-(`docker-compose.yml`): MySQL, AUTOMINE, Caddy (HTTPS automático con Let's Encrypt para el dominio) y un
-servicio de respaldos que guarda una copia diaria de la base en `respaldos/` durante 14 días.
-
-Alternativa sin servidor propio: `render.yaml` (Render + MySQL administrado externo).
-
-### Seguridad en producción
-
-- `APP_ENV=production` exige una `JWT_SECRET` propia y no carga datos de demostración (`APP_ENV=demo` sí los permite).
-- El administrador inicial y los usuarios creados por otra persona deben cambiar su contraseña temporal al primer ingreso;
-  hasta entonces la API solo les permite cambiarla.
-- Bloqueo de 15 minutos tras 5 intentos fallidos de inicio de sesión, tokens revocados al cerrar sesión,
-  bitácora de accesos y auditoría de acciones.
+| Opción | Costo | Guía |
+|---|---|---|
+| **Nube gratis** (Supabase + Render + Vercel) — la actual | $0 | [DESPLIEGUE-NUBE.md](DESPLIEGUE-NUBE.md) |
+| **Servidor propio** (VPS con Docker, MySQL, dominio y HTTPS) | VPS + dominio | [DESPLIEGUE.md](DESPLIEGUE.md) |
 
 ### Variables de entorno
 
-| Variable | Obligatoria | Descripción |
-|---|---|---|
-| `DOMAIN`, `PUBLIC_URL` | Sí | Dominio del sitio y su URL (enlaces de correos y certificados) |
-| `APP_ENV` | Sí | `production` o `demo` |
-| `DB_PASSWORD`, `DB_ROOT_PASSWORD` | Sí | Claves de MySQL |
-| `JWT_SECRET` | Sí | 32+ caracteres aleatorios |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Sí | Administrador inicial (solo con la base vacía) |
-| `MAIL_USERNAME`, `MAIL_PASSWORD` | Para correo | Cuenta de Gmail y su contraseña de aplicación |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_SSL`, `MAIL_STARTTLS`, `MAIL_FROM` | No | Otro servidor SMTP o puerto 465 |
-| `COMPANY_NAME`, `COMPANY_NIT`, `COMPANY_CITY` | No | Datos en certificados, PDF y correos |
-| `DEMO_DATA` | No | `true` carga datos de ejemplo (solo con `APP_ENV=demo` o en desarrollo) |
-| `BACKUP_RETENTION_DAYS` | No | Días que se conservan los respaldos (14) |
+| Variable | Descripción |
+|---|---|
+| `APP_ENV` | `development`, `demo` (permite datos de ejemplo) o `production` |
+| `PUBLIC_URL`, `CORS_ORIGINS` | Dirección pública del sitio (enlaces de correos, certificados) |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Conexión JDBC a MySQL o PostgreSQL (`DB_POOL_SIZE` opcional) |
+| `JPA_DDL_AUTO` | `validate` (MySQL) o `none` (PostgreSQL) |
+| `JWT_SECRET` | 32+ caracteres aleatorios |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Administrador inicial (solo con la base vacía) |
+| `DEMO_DATA` | `true` carga datos de ejemplo |
+| `GOOGLE_CLIENT_ID` | Botón "Iniciar sesión con Google" (opcional) |
+| `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Gmail y su contraseña de aplicación (SMTP directo) |
+| `MAIL_RELAY_URL`, `MAIL_RELAY_SECRET` | Puente de correo por Vercel, para servidores que bloquean SMTP |
+| `BREVO_API_KEY` | Alternativa al puente: correo por la API de Brevo |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET` | Archivos en Supabase Storage (vacío = en la base) |
+| `FCM_CREDENTIALS` | Ruta del JSON de la cuenta de servicio de Firebase (push, opcional) |
+| `COMPANY_NAME`, `COMPANY_NIT`, `COMPANY_CITY`, `COMPANY_ADDRESS` | Datos en certificados, PDF, correos y XML DIAN |
+| `DIAN_PREFIJO`, `DIAN_AMBIENTE`, `DIAN_SOFTWARE_ID`, `DIAN_SOFTWARE_PIN`, `DIAN_DEPARTAMENTO`, `DIAN_MUNICIPIO` | Datos del XML de nómina electrónica |
+
+Orden del correo: si existe `MAIL_RELAY_URL` usa el puente de Vercel; si no, `BREVO_API_KEY`; si no, SMTP.
 
 ### Correos que envía
 
-Recuperación de contraseña, bienvenida con contraseña temporal, nómina lista para aprobar (contador),
-desprendible disponible (cada empleado), pago consignado (empleado), accidente o incidente reportado
-(SG-SST y gerencia) y un resumen diario de stock bajo y mantenimientos (almacén). Se prueban en
-*Administración > Correo* y las notificaciones se apagan con el parámetro `NOTIFICACIONES_CORREO = 0`.
+- **Cuenta:** activación con contraseña temporal, recuperación de contraseña, contraseña cambiada y
+  contraseña restablecida por el administrador.
+- **Mensajes:** "tiene un mensaje nuevo" (solo con el primer mensaje sin leer de cada persona, sin el texto).
+- **Nómina y pagos:** nómina lista para aprobar, desprendible disponible, pago consignado.
+- **Novedades:** incapacidad o vacaciones por revisar y su respuesta al trabajador.
+- **SG-SST:** accidente reportado, equipo NO APTO en inspección, exámenes médicos vencidos (lunes).
+- **Almacén:** resumen diario de stock bajo y mantenimientos.
+
+Se prueban en *Administración > Correo*. Los avisos de negocio se apagan con el parámetro `NOTIFICACIONES_CORREO = 0`.
 
 ---
 
-## App movil (APK)
+## App móvil (APK)
 
 ```powershell
 cd mobile
-flutter build apk --release --dart-define=API_URL=https://su-dominio.com
+flutter build apk --release --dart-define=API_URL=https://automine-ten.vercel.app
 ```
 
-El APK queda en `mobile/build/app/outputs/flutter-apk/app-release.apk`. Sin `API_URL` apunta a
-`http://10.0.2.2:8081`, que es la API local vista desde el emulador de Android. En un celular fisico conectado
-a la misma red WiFi use la IP del computador (`http://192.168.x.x:8081`).
-
-Funciones: inicio de sesion y recuperacion de contrasena, pagos con desprendible PDF, consignaciones,
-certificados laborales, turnos asignados, perfil con cambio de contrasena y, para supervisores, el reporte
-diario y el registro de produccion.
-
----
-
-## Logo
-
-Guarde el logo como **`web/public/logo.png`** y copielo tambien a **`mobile/assets/logo.png`**.
-La web lo muestra en el inicio de sesion y en el menu, los PDF lo incluyen en el encabezado (Maven lo copia
-al compilar) y la app movil lo usa en el inicio de sesion y el perfil. Mientras no exista se muestra el icono por defecto.
+El APK queda en `mobile/build/app/outputs/flutter-apk/app-release.apk`. Funciones y opciones en
+[mobile/README.md](mobile/README.md).
 
 ---
 
@@ -158,15 +169,20 @@ al compilar) y la app movil lo usa en el inicio de sesion y el perfil. Mientras 
 
 ```
 automine-platform/
-  backend/            API Spring Boot (paquetes por modulo: security, empleados, nomina, consignaciones,
-                      certificados, inventario, produccion, sgsst, contabilidad, reportes)
-  web/                Plataforma web React
+  backend/            API Spring Boot. Paquetes por módulo: security, empleados, nomina, dian, consignaciones,
+                      certificados, incapacidades, prestaciones, asistencia, inventario, produccion, sgsst,
+                      salud, inspecciones, contabilidad, reportes, chat, notificaciones, push, common
+    src/main/resources/db/migration/mysql        Migraciones Flyway para MySQL (V1-V11)
+    src/main/resources/db/migration/postgresql   Las mismas migraciones para PostgreSQL/Supabase
+  web/                Plataforma web React (vercel.json y api/enviar-correo.js para Vercel)
   mobile/             App Flutter
-  scripts/            Arranque y parada en local (PowerShell)
-  Dockerfile          Imagen unica API + web
-  docker-compose.yml  Despliegue con MySQL incluido
-  render.yaml         Blueprint para Render
+  scripts/            Arranque, despliegue y parada en local (PowerShell)
+  deploy/             Instalador y respaldos para servidor propio
+  docs/API.md         Referencia de la API
+  Dockerfile          Imagen única API + web
+  docker-compose.yml  Servidor propio con MySQL, HTTPS (Caddy) y respaldos
+  render.yaml         Blueprint para Render (nube gratis)
 ```
 
-Los parametros legales de nomina (salario minimo, auxilio de transporte, horas al mes, recargos, porcentajes)
-estan en la tabla `parametros` y se editan desde **Administracion > Parametros**. Revise que correspondan al anio vigente.
+Los parámetros legales están en **Administración > Parámetros** (valores generales y, abajo, los valores por
+fecha de vigencia). Revise que correspondan al año vigente.
